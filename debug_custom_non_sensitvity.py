@@ -13,7 +13,7 @@ model = models.resnet18(weights=None)
 model.eval()
 model = model.to(torch.device("cpu"))
 # Adjust this path.
-path_to_files = "./Quantus/Quantus/tutorials/assets/imagenet_samples"
+path_to_files = "../Quantus/Quantus/tutorials/assets/imagenet_samples"
 
 def choose_device() -> str:
     if torch.cuda.is_available():

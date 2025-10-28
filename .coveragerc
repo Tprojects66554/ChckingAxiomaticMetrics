@@ -1,0 +1,11 @@
+[run]
+branch = True
+source =
+    .
+omit =
+    */__init__.py
+    */tests/*
+    */venv/*
+    */.venv/*
+    */anaconda3/*
+    */site-packages/*

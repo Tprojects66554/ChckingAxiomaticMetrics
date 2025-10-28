@@ -350,5 +350,8 @@ class MyNonSensitivity(Metric[List[float]]):
         perturb_and_record(features, "feature")
 
         # --- Step 6. Reshape to image shape ---
+        preds_differences = np.abs(y_pred[:, np.newaxis] - pixel_scores)
+        preds_differences = preds_differences < self.eps
         pixel_scores = pixel_scores.reshape(x_shape)
-        return pixel_scores
+        # return pixel_scores
+        return (preds_differences ^ non_features).sum(-1)

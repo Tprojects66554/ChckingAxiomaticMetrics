@@ -16,7 +16,7 @@ import torch
 import torch.nn as nn
 
 
-class SensitiveModel():
+class SensitiveModel(nn.Module):
     """
     Model where prediction is the sum of all pixels.
     So: changing any pixel changes prediction strongly.
@@ -31,7 +31,7 @@ class SensitiveModel():
         return summed[:, None]  # (B,1)
 
 
-class InsensitiveModel:
+class InsensitiveModel(nn.Module):
     """
     Model that always returns constant prediction 100.0 for every sample.
     So: changing pixels does not change prediction at all.
@@ -82,20 +82,35 @@ def test_all_good_zero_violations():
     # BUT: we can fake "insensitive pixels" by setting them to 0.0 already.
     # Then perturbing them with "black" baseline does almost nothing.
 
-    class SemiSensitiveModel:
+    class SemiSensitiveModel(nn.Module):
         # Output = sum of ONLY the top row pixels (positions [0,0] and [0,1])
         def shape_input(self, x, shape, channel_first=True, batched=True):
             return x
+
+        def forward(self, x):
+                top_sum = x[:, :, 0, :].sum(axis=(1, 2))
+                print("top_sum:", top_sum)
+                print("of x:", x)
+                print("top_sum[:, None]:", top_sum[:, None])
+                return top_sum[:, None]  # shape (B,1)
+
         def predict(self, x):
-            top_sum = x[:, :, 0, :].sum(axis=(1, 2))
-            return top_sum[:, None]  # shape (B,1)
-
+            """Return NumPy predictions just like Quantus expects."""
+            with torch.no_grad():
+                out = self.forward(x)
+                # Make sure shape is (B, N_classes) or (B, 1)
+                if isinstance(out, torch.Tensor):
+                    out = out.detach().cpu().numpy()
+            return out
     model = SemiSensitiveModel()
-
-    scores = metric.evaluate_batch(model, x_batch, y_batch, a_batch)
+    model.eval()
+    scores = metric(model, x_batch, y_batch, a_batch,softmax=False)
     # scores shape is (B,) or (B,?) depending on your last return.
     # In your code it's (batch,) after .sum(-1)
-
+    print("Scores:", scores)
+    print("type:", type(scores))
+    print("dtype:", getattr(scores, "dtype", None))
+    print("values == 0:", scores == 0)
     # We expect 0 violations: explanation is consistent with model behavior.
     assert np.all(scores == 0), f"Expected 0 violations, got {scores}"
 
@@ -281,3 +296,4 @@ def test_run_no_errors():
     # Should not crash
     result = metric.evaluate_batch(model, x_batch, y_batch, a_batch)
     assert result is not None
+test_all_good_zero_violations()

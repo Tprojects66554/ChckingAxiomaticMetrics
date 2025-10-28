@@ -341,8 +341,9 @@ class MyNonSensitivity(Metric[List[float]]):
                         )
                     x_perturbed = perturbed_flat.reshape(x_shape)
                     x_input = model.shape_input(x_perturbed, x_shape, channel_first=True, batched=True)
-                    y_pred_perturb = model.predict(x_input)[np.arange(B), y_batch]              
-
+                    y_pred_perturb = model.predict(x_input)[np.arange(B), y_batch]
+                    print(f"indices_2d: {indices_2d}")
+                    print(f"y_pred_perturb: {y_pred_perturb}")
                     # assign this score of the perturbed pixels
                     pixel_scores[b, subset_idx] = y_pred_perturb[b]
         # --- Step 5. Run loops ---
@@ -351,6 +352,9 @@ class MyNonSensitivity(Metric[List[float]]):
 
         # --- Step 6. Reshape to image shape ---
         preds_differences = np.abs(y_pred[:, np.newaxis] - pixel_scores)
+        print(y_pred[:, np.newaxis])
+        print("pixel_scores:", pixel_scores)
+        print("preds_differences:", preds_differences)
         preds_differences = preds_differences < self.eps
         pixel_scores = pixel_scores.reshape(x_shape)
         # return pixel_scores
